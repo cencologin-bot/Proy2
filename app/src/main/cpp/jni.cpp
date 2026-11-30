@@ -42,4 +42,6 @@ JNI_FN(jint, nTouch)(JNIEnv*, jclass, jint action, jfloat x, jfloat y) {
     return g_ui.quit ? 2 : 0;
 }
 
+JNI_FN(void, nPinch)(JNIEnv*, jclass, jfloat k) { g_ui.pinch(k); }
+
 JNI_FN(void, nShow)(JNIEnv*, jclass) { g_ui.show(); }

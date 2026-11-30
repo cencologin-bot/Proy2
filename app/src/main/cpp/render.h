@@ -362,10 +362,10 @@ struct Rect {
     bool in(float px, float py) const { return px >= x && px < x + w && py >= y && py < y + h; }
 };
 
-// i: 0 minimizar, 1 maximizar, 2 cerrar
+// i: 0 reducir, 1 ampliar, 2 minimizar, 3 maximizar, 4 cerrar
 inline void btnPos(const Rect& r, float dp, int i, float& cx, float& cy) {
-    float bs = 30 * dp, gap = 8 * dp;
-    cx = r.x + r.w - 10 * dp - bs / 2 - (2 - i) * (bs + gap);
+    float bs = 28 * dp, gap = 6 * dp;
+    cx = r.x + r.w - 8 * dp - bs / 2 - (4 - i) * (bs + gap);
     cy = r.y + 46 * dp / 2;
 }
 
@@ -387,22 +387,26 @@ inline void renderPanel(Canvas& cv, int rw, int rh, float dp, bool maxi) {
          [&](float px, float py) { return std::max(body(px, py), py - (y + tb)); },
          [&](float px, float, float) { return lerp(C(36, 130, 248), C(14, 74, 196), (px - x) / w); });
 
-    // botones
+    // botones: [-] [+] [_] [ ] [x]
     Rect pr{x, y, w, h};
-    float bs = 30 * dp, bcx[3], bcy[3];
-    for (int i = 0; i < 3; ++i) btnPos(pr, dp, i, bcx[i], bcy[i]);
-    for (int i = 0; i < 3; ++i) circle(cv, bcx[i], bcy[i], bs / 2, i == 2 ? C(255, 80, 96, 110) : C(255, 255, 255, 50));
+    float bs = 28 * dp, bcx[5], bcy[5];
+    for (int i = 0; i < 5; ++i) btnPos(pr, dp, i, bcx[i], bcy[i]);
+    for (int i = 0; i < 5; ++i)
+        circle(cv, bcx[i], bcy[i], bs / 2, i == 4 ? C(255, 80, 96, 110) : (i < 2 ? C(255, 255, 255, 70) : C(255, 255, 255, 50)));
     Col wh = C(255, 255, 255);
-    float t = 2.2f * dp;
-    segment(cv, bcx[0] - .19f * bs, bcy[0] + .05f * bs, bcx[0] + .19f * bs, bcy[0] + .05f * bs, t, wh);
-    if (!maxi) ringRR(cv, bcx[1], bcy[1], .18f * bs, 2.5f * dp, t * .85f, wh);
+    float t = 2.2f * dp, z = .2f * bs;
+    segment(cv, bcx[0] - z, bcy[0], bcx[0] + z, bcy[0], t, wh);                        // reducir
+    segment(cv, bcx[1] - z, bcy[1], bcx[1] + z, bcy[1], t, wh);                        // ampliar
+    segment(cv, bcx[1], bcy[1] - z, bcx[1], bcy[1] + z, t, wh);
+    segment(cv, bcx[2] - .17f * bs, bcy[2] + .17f * bs, bcx[2] + .17f * bs, bcy[2] + .17f * bs, t, wh);  // minimizar
+    if (!maxi) ringRR(cv, bcx[3], bcy[3], .17f * bs, 2.5f * dp, t * .85f, wh);
     else {
-        ringRR(cv, bcx[1] + .06f * bs, bcy[1] - .06f * bs, .14f * bs, 2 * dp, t * .8f, wh);
-        ringRR(cv, bcx[1] - .04f * bs, bcy[1] + .04f * bs, .14f * bs, 2 * dp, t * .8f, wh);
+        ringRR(cv, bcx[3] + .06f * bs, bcy[3] - .06f * bs, .13f * bs, 2 * dp, t * .8f, wh);
+        ringRR(cv, bcx[3] - .04f * bs, bcy[3] + .04f * bs, .13f * bs, 2 * dp, t * .8f, wh);
     }
     float q = .15f * bs;
-    segment(cv, bcx[2] - q, bcy[2] - q, bcx[2] + q, bcy[2] + q, t, wh);
-    segment(cv, bcx[2] - q, bcy[2] + q, bcx[2] + q, bcy[2] - q, t, wh);
+    segment(cv, bcx[4] - q, bcy[4] - q, bcx[4] + q, bcy[4] + q, t, wh);
+    segment(cv, bcx[4] - q, bcy[4] + q, bcx[4] + q, bcy[4] - q, t, wh);
 
     const wchar_t* title = L"RANKING DE MANOS";
     float availT = bcx[0] - bs / 2 - 8 * dp - (x + 14 * dp);
@@ -453,8 +457,8 @@ inline void renderPanel(Canvas& cv, int rw, int rh, float dp, bool maxi) {
     }
 
     if (!maxi) {  // asa de redimensionado
-        float X = x + w - 9 * dp, Y = y + h - 9 * dp;
-        for (int i = 1; i <= 3; ++i) segment(cv, X - 4 * dp * i, Y, X, Y - 4 * dp * i, 1.6f * dp, C(255, 255, 255, 90));
+        float X = x + w - 8 * dp, Y = y + h - 8 * dp;
+        for (int i = 1; i <= 3; ++i) segment(cv, X - 6 * dp * i, Y, X, Y - 6 * dp * i, 2.2f * dp, C(255, 255, 255, 150));
     }
 }
 
@@ -470,7 +474,7 @@ struct Ui {
     bool pcMax = false;
     float pcDp = 0;
 
-    enum Mode { NONE, B_MIN, B_MAX, B_CLOSE, DRAG, RESIZE, BUBBLE, D_NO, D_YES } mode = NONE;
+    enum Mode { NONE, B_0, B_1, B_2, B_3, B_4, DRAG, RESIZE, BUBBLE, D_NO, D_YES } mode = NONE;
     float gx = 0, gy = 0, moved = 0, lx = 0, ly = 0;
 
     float tbH() const { return 46 * dp; }
@@ -483,8 +487,8 @@ struct Ui {
     }
 
     void clampAll() {
-        pw = std::min(std::max(pw, std::min(280 * dp, (float)W)), (float)W);
-        ph = std::min(std::max(ph, std::min(460 * dp, (float)H)), (float)H);
+        pw = std::min(std::max(pw, std::min(240 * dp, (float)W)), (float)W);
+        ph = std::min(std::max(ph, std::min(400 * dp, (float)H)), (float)H);
         px = std::min(std::max(px, 0.f), W - pw);
         py = std::min(std::max(py, 0.f), H - ph);
         float r = bubR() + 4 * dp;
@@ -504,6 +508,16 @@ struct Ui {
         clampAll();
         bg.w = 0;  // invalida fondo
     }
+
+    // Cambia el tamano de la ventana manteniendo su centro (botones +/- y gesto de pellizco)
+    void scaleWindow(float k) {
+        float cx = px + pw / 2, cy = py + ph / 2;
+        pw *= k; ph *= k;
+        clampAll();
+        px = cx - pw / 2; py = cy - ph / 2;
+        clampAll();
+    }
+    void pinch(float k) { if (!minimized && !confirm && !maximized) scaleWindow(k); }
 
     void back() { confirm = !confirm; }
 
@@ -530,12 +544,12 @@ struct Ui {
             }
             Rect r = panelRect();
             if (!r.in(x, y)) return false;
-            for (int i = 0; i < 3; ++i) {
+            for (int i = 0; i < 5; ++i) {
                 float cx, cy; btnPos(r, dp, i, cx, cy);
-                if (std::hypot(x - cx, y - cy) <= 19 * dp) { mode = (Mode)(B_MIN + i); return false; }
+                if (std::hypot(x - cx, y - cy) <= 17 * dp) { mode = (Mode)(B_0 + i); return false; }
             }
             if (y < r.y + tbH()) { if (!maximized) { mode = DRAG; gx = x - px; gy = y - py; } return false; }
-            if (!maximized && x > r.x + r.w - 44 * dp && y > r.y + r.h - 44 * dp) {
+            if (!maximized && x > r.x + r.w - 56 * dp && y > r.y + r.h - 56 * dp) {
                 mode = RESIZE; gx = r.x + r.w - x; gy = r.y + r.h - y;
             }
             return false;
@@ -555,11 +569,14 @@ struct Ui {
             if (m == D_YES && yes.in(x, y)) { quit = true; return true; }
             return false;
         }
-        if (m >= B_MIN && m <= B_CLOSE) {
-            Rect r = panelRect(); float cx, cy; btnPos(r, dp, m - B_MIN, cx, cy);
-            if (std::hypot(x - cx, y - cy) > 24 * dp) return false;
-            if (m == B_MIN) { minimized = true; bx = std::min(std::max(px + pw - bubR(), bubR()), W - bubR()); by = py + tbH() / 2; clampAll(); }
-            else if (m == B_MAX) maximized = !maximized;
+        if (m >= B_0 && m <= B_4) {
+            int idx = m - B_0;
+            Rect r = panelRect(); float cx, cy; btnPos(r, dp, idx, cx, cy);
+            if (std::hypot(x - cx, y - cy) > 20 * dp) return false;
+            if (idx == 0) { if (maximized) maximized = false; else scaleWindow(1.f / 1.15f); }
+            else if (idx == 1) { if (!maximized) scaleWindow(1.15f); }
+            else if (idx == 2) { minimized = true; bx = std::min(std::max(px + pw - bubR(), bubR()), W - bubR()); by = py + tbH() / 2; clampAll(); }
+            else if (idx == 3) maximized = !maximized;
             else confirm = true;
             return true;
         }

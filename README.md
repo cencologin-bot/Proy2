@@ -4,7 +4,7 @@ Panel superpuesto (TYPE_APPLICATION_OVERLAY) con las manos de poker dibujadas po
 Todo el dibujo y la logica estan en C++ (`render.h`, `jni.cpp`); Java es solo el cascaron
 que Android exige para un servicio y una ventana superpuesta.
 
-- Se muestra por encima de cualquier app: arrastrable, redimensionable (asa inferior derecha).
+- Se muestra por encima de cualquier app: arrastrable. Tamano: botones [-] [+], pellizco con dos dedos o asa de la esquina inferior derecha.
 - Minimizar: burbuja arrastrable que se pega al borde. Maximizar / restaurar.
 - Cerrar (X): pide confirmacion. Notificacion persistente mientras el panel esta activo.
 

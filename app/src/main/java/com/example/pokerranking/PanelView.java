@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.view.MotionEvent;
+import android.view.ScaleGestureDetector;
 import android.view.View;
 
 /** Vista fina: todo el dibujo y la logica del panel estan en C++ (render.h). */
@@ -17,13 +18,26 @@ public class PanelView extends View {
     static native boolean nRender(Bitmap bmp);
     static native int nTouch(int action, float rawX, float rawY);
     static native void nShow();
+    static native void nPinch(float k);
 
     private final OverlayService service;
     private Bitmap bmp;
+    private final ScaleGestureDetector scaler;
+    private boolean pinching;
 
     public PanelView(Context ctx, OverlayService service) {
         super(ctx);
         this.service = service;
+        // Pellizco con dos dedos: ampliar / reducir la ventana
+        scaler = new ScaleGestureDetector(ctx, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            @Override
+            public boolean onScale(ScaleGestureDetector d) {
+                nPinch(d.getScaleFactor());
+                PanelView.this.service.relayout();
+                invalidate();
+                return true;
+            }
+        });
     }
 
     @Override
@@ -39,6 +53,17 @@ public class PanelView extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent ev) {
+        scaler.onTouchEvent(ev);
+        if (ev.getActionMasked() == MotionEvent.ACTION_POINTER_DOWN && !pinching) {
+            pinching = true;
+            nTouch(2, ev.getRawX(), ev.getRawY());   // termina cualquier arrastre en curso
+            return true;
+        }
+        if (pinching) {
+            int a = ev.getActionMasked();
+            if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) pinching = false;
+            return true;
+        }
         int act;
         switch (ev.getActionMasked()) {
             case MotionEvent.ACTION_DOWN: act = 0; break;
